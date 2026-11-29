@@ -4,12 +4,12 @@
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" Topmost="True"
         ShowInTaskbar="False" ShowActivated="False" ResizeMode="NoResize" SizeToContent="Height" Width="412"
         FontFamily="{StaticResource UiFont}" Foreground="{StaticResource Text}" Opacity="0">
-    <Border x:Name="Root" Margin="12" CornerRadius="8" Background="#1A1B1E" BorderBrush="#34363B" BorderThickness="1">
+    <Border x:Name="Root" Margin="12" CornerRadius="8" Background="{StaticResource ToastBg}" BorderBrush="{StaticResource ToastBorder}" BorderThickness="1">
         <Border.RenderTransform>
             <TranslateTransform x:Name="Slide" X="60"/>
         </Border.RenderTransform>
         <Border.Effect>
-            <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.4" Color="Black"/>
+            <DropShadowEffect BlurRadius="22" ShadowDepth="4" Direction="270" Opacity="0.25" Color="Black"/>
         </Border.Effect>
         <Grid>
             <Border x:Name="AccentBar" Width="3" HorizontalAlignment="Left" CornerRadius="8,0,0,8" Background="{StaticResource DangerGradient}"/>

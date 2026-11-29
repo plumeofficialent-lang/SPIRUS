@@ -2,6 +2,8 @@
 
 Antivirus pour Windows 10/11 avec protection permanente en arrière-plan, analyse de fichiers et de dossiers, et interface moderne.
 
+Deux apparences, au choix dans **Paramètres › Apparence** : **Clair** (panneaux blancs sur l'effet verre Mica de Windows 11, couleur unie sur Windows 10) et **Sombre**.
+
 ## Installation
 
 1. Double-cliquez sur **`SPIRUS-Setup.exe`** (aucun droit administrateur requis).

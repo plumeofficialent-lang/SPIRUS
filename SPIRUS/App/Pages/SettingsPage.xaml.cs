@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using Microsoft.Win32;
 using Vigie.Core;
 using Vigie.Core.Engine;
@@ -23,10 +24,39 @@ public partial class SettingsPage : UserControl, IPage
 
     private AppSettings S => _g.Settings;
 
+    private FrameworkElement ThemePicker()
+    {
+        bool light = App.LightTheme;
+        var panel = new StackPanel { Orientation = Orientation.Horizontal };
+        RadioButton Option(string label, string theme, bool selected)
+        {
+            var rb = new RadioButton { Content = label, GroupName = "theme", IsChecked = selected, Style = (Style)FindResource("Segment") };
+            rb.Checked += (_, _) =>
+            {
+                if (selected) return;
+                // Laisse le clic se terminer avant de reconstruire la fenêtre.
+                Dispatcher.BeginInvoke(() => App.Instance.SwitchTheme(theme, "settings"), System.Windows.Threading.DispatcherPriority.Background);
+            };
+            return rb;
+        }
+        panel.Children.Add(Option("Clair", "Light", light));
+        panel.Children.Add(Option("Sombre", "Dark", !light));
+        return new Border
+        {
+            CornerRadius = new CornerRadius(6), Padding = new Thickness(2), BorderThickness = new Thickness(1),
+            Background = (Brush)FindResource("Field"), BorderBrush = (Brush)FindResource("Line"), Child = panel
+        };
+    }
+
     public void Refresh()
     {
         var offset = Scroller.VerticalOffset;
         Rows.Children.Clear();
+
+        // ---------------------------------------------------------------- Apparence
+        Rows.Children.Add(UiKit.SectionTitle("Apparence"));
+        Rows.Children.Add(UiKit.Row("", "Thème de l'interface",
+            "Clair : panneaux blancs sur l'effet verre de Windows 11. Sombre : gris profonds.", ThemePicker()));
 
         // ---------------------------------------------------------------- Système
         Rows.Children.Add(UiKit.SectionTitle("Système"));

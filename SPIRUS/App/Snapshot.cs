@@ -21,9 +21,9 @@ public static class Snapshot
         {
             Directory.CreateDirectory(dir);
             window.WindowStartupLocation = WindowStartupLocation.Manual;
-            window.ShowActivated = false;
-            window.Left = -5000;
-            window.Top = 0;
+            window.ShowActivated = OnScreen;
+            window.Left = OnScreen ? 60 : -5000;
+            window.Top = OnScreen ? 40 : 0;
             window.Show();
             await Task.Delay(1500);
 
@@ -57,6 +57,7 @@ public static class Snapshot
                 window.Navigate(key);
                 await Task.Delay(800);
                 Render(window, Path.Combine(dir, key + ".png"));
+                if (OnScreen) CaptureScreen(window, Path.Combine(dir, "screen-" + key + ".png"));
             }
         }
         catch (Exception ex)
@@ -64,6 +65,20 @@ public static class Snapshot
             File.WriteAllText(Path.Combine(dir, "snapshot-error.txt"), ex.ToString());
         }
         App.Instance.ExitApplication();
+    }
+
+    /// <summary>SPIRUS_SNAPSHOT_ONSCREEN=1 : fenêtre visible, avec l'effet verre, et photographie de l'écran réel.</summary>
+    public static bool OnScreen => Environment.GetEnvironmentVariable("SPIRUS_SNAPSHOT_ONSCREEN") == "1";
+
+    private static void CaptureScreen(Window window, string file)
+    {
+        window.Activate();
+        var dpi = VisualTreeHelper.GetDpi(window);
+        int x = (int)(window.Left * dpi.DpiScaleX), y = (int)(window.Top * dpi.DpiScaleY);
+        int w = (int)(window.ActualWidth * dpi.DpiScaleX), h = (int)(window.ActualHeight * dpi.DpiScaleY);
+        using var bmp = new System.Drawing.Bitmap(w, h);
+        using (var g = System.Drawing.Graphics.FromImage(bmp)) g.CopyFromScreen(x, y, 0, 0, new System.Drawing.Size(w, h));
+        bmp.Save(file, System.Drawing.Imaging.ImageFormat.Png);
     }
 
     private static void Render(Window window, string file)
@@ -75,7 +90,7 @@ public static class Snapshot
         using (var dc = visual.RenderOpen())
         {
             if (window.Background is SolidColorBrush b && b.Color.A > 0) dc.DrawRectangle(b, null, new Rect(0, 0, w, h));
-            else dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x30, 0x34, 0x40)), null, new Rect(0, 0, w, h));
+            else dc.DrawRectangle((Brush)Application.Current.FindResource("Bg"), null, new Rect(0, 0, w, h)); // fond de repli (sans effet verre)
             dc.DrawRectangle(new VisualBrush(content), null, new Rect(0, 0, w, h));
         }
         var rtb = new RenderTargetBitmap((int)Math.Ceiling(w * dpi.DpiScaleX), (int)Math.Ceiling(h * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);

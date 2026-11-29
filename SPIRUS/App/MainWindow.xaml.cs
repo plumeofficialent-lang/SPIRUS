@@ -73,7 +73,7 @@ public partial class MainWindow : Window
             _g.ScanStarted -= _onScanStarted;
             _g.ScanCompleted -= _onScanCompleted;
             PageHost.Content = null;
-            if (!_g.Settings.MinimizeToTray && !App.Exiting && !App.SnapshotMode) App.Instance.ExitApplication();
+            if (!Replaced && !_g.Settings.MinimizeToTray && !App.Exiting && !App.SnapshotMode) App.Instance.ExitApplication();
         };
 
         ModeLabel.Text = _g.IsElevated ? "Administrateur" : "";
@@ -199,7 +199,7 @@ public partial class MainWindow : Window
     {
         // La fenêtre est réellement fermée (et libérée) ; la protection continue dans la zone de notification.
         base.OnClosing(e);
-        if (App.Exiting || App.SnapshotMode || !_g.Settings.MinimizeToTray) return;
+        if (Replaced || App.Exiting || App.SnapshotMode || !_g.Settings.MinimizeToTray) return;
         if (!_g.Settings.TrayHintShown)
         {
             App.Tray?.Balloon("SPIRUS veille toujours", "SPIRUS continue de vous protéger en arrière-plan. Cliquez sur le bouclier dans la zone de notification pour le rouvrir.");
@@ -211,14 +211,50 @@ public partial class MainWindow : Window
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
+    [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr hwnd, int index);
+    [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr hwnd, int index, int value);
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Margins { public int Left, Right, Top, Bottom; }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref Margins margins);
+
+    /// <summary>Vrai si l'effet verre (Mica) de Windows 11 est actif derrière la fenêtre.</summary>
+    public bool GlassActive { get; private set; }
+
+    /// <summary>Fenêtre remplacée par une nouvelle (changement d'apparence) : sa fermeture ne quitte pas SPIRUS.</summary>
+    public bool Replaced { get; set; }
+
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
         var hwnd = new WindowInteropHelper(this).Handle;
-        int dark = 1, round = 2, border = 0x001C1C1C, caption = 0x00000000;
-        DwmSetWindowAttribute(hwnd, 20, ref dark, 4);     // mode sombre
+        bool light = App.LightTheme;
+        int dark = light ? 0 : 1, round = 2;
+        int border = light ? 0x00DCD9D6 : 0x001C1C1C; // COLORREF : 0x00BBGGRR
+        DwmSetWindowAttribute(hwnd, 20, ref dark, 4);     // mode sombre ou clair
         DwmSetWindowAttribute(hwnd, 33, ref round, 4);    // coins arrondis (Windows 11)
         DwmSetWindowAttribute(hwnd, 34, ref border, 4);   // couleur de bordure
-        DwmSetWindowAttribute(hwnd, 35, ref caption, 4);  // couleur de légende
+
+        // Effet verre : le fond du bureau transparaît, flouté, derrière la barre latérale (Windows 11 22H2+).
+        if (Environment.OSVersion.Version.Build >= 22621 && (!App.SnapshotMode || Snapshot.OnScreen))
+        {
+            int mica = 2; // DWMSBT_MAINWINDOW
+            if (DwmSetWindowAttribute(hwnd, 38, ref mica, 4) == 0)
+            {
+                var margins = new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 };
+                DwmExtendFrameIntoClientArea(hwnd, ref margins);
+                if (HwndSource.FromHwnd(hwnd) is { CompositionTarget: { } target }) target.BackgroundColor = Colors.Transparent;
+                Background = Brushes.Transparent;
+                // Avec l'effet verre, Windows redessine ses propres boutons de légende sous ceux de SPIRUS :
+                // on les retire (les boutons de SPIRUS restent, ainsi que Réduire/Agrandir depuis la barre des tâches).
+                int style = GetWindowLong(hwnd, -16);
+                SetWindowLong(hwnd, -16, style & ~0x00080000); // WS_SYSMENU
+                SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, 0x0027); // SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_FRAMECHANGED
+                GlassActive = true;
+            }
+        }
     }
 }

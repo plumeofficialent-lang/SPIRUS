@@ -71,6 +71,7 @@ public partial class App : Application
     private void Boot(string[] args, string snapshotDir)
     {
         Guardian = new Guardian();
+        ApplyTheme(Guardian.Settings.Theme);
         Guardian.Alert += a => Dispatcher.BeginInvoke(() => Notifications.ShowThreat(a));
         Guardian.UsbArrived += d => Dispatcher.BeginInvoke(() => Notifications.ShowUsb(d));
         Guardian.ScanCompleted += s => Dispatcher.BeginInvoke(() =>
@@ -102,6 +103,42 @@ public partial class App : Application
         if (!background) ShowMain();
         var scan = ArgValue(args, "--scan");
         if (scan != null) ScanPaths(new[] { scan });
+    }
+
+    public static bool LightTheme { get; private set; }
+
+    /// <summary>
+    /// Charge la palette choisie puis les styles. Les styles résolvent leurs couleurs au chargement :
+    /// on recharge donc Theme.xaml à chaque changement, puis on recrée la fenêtre si elle est ouverte.
+    /// </summary>
+    public void ApplyTheme(string theme)
+    {
+        LightTheme = !string.Equals(theme, "Dark", StringComparison.OrdinalIgnoreCase);
+        var merged = Resources.MergedDictionaries;
+        merged.Clear();
+        merged.Add(new ResourceDictionary { Source = new Uri(LightTheme ? "Palette.Light.xaml" : "Palette.Dark.xaml", UriKind.Relative) });
+        merged.Add(new ResourceDictionary { Source = new Uri("Theme.xaml", UriKind.Relative) });
+    }
+
+    /// <summary>Change l'apparence immédiatement : la fenêtre principale est reconstruite sur la même page.</summary>
+    public void SwitchTheme(string theme, string page)
+    {
+        Guardian.Settings.Theme = theme;
+        Guardian.Save();
+        ApplyTheme(theme);
+        if (_window == null) return;
+        var old = _window;
+        _window = null;
+        bool wasMaximized = old.WindowState == WindowState.Maximized;
+        var bounds = old.RestoreBounds;
+        _window = CreateWindow();
+        if (!bounds.IsEmpty) { _window.WindowStartupLocation = WindowStartupLocation.Manual; _window.Left = bounds.Left; _window.Top = bounds.Top; _window.Width = bounds.Width; _window.Height = bounds.Height; }
+        if (wasMaximized) _window.WindowState = WindowState.Maximized;
+        _window.Show();
+        _window.Navigate(page);
+        _window.Activate();
+        old.Replaced = true;
+        old.Close();
     }
 
     private static string ArgValue(string[] args, string name)

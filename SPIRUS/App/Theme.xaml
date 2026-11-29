@@ -1,43 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- ============================================================ Palette -->
-    <!-- Gris neutres, aplats, filets fins. Pas de dégradés ni de halos.
-         Une seule couleur d'état « sain » (vert sobre) ; ambre = protection désactivée, rouge = danger. -->
-    <Color x:Key="AccentColor">#34C27F</Color>
-    <Color x:Key="Accent2Color">#2C5A45</Color>
-    <SolidColorBrush x:Key="Bg" Color="#121315"/>
-    <SolidColorBrush x:Key="Sidebar" Color="#0D0E10"/>
-    <SolidColorBrush x:Key="Surface" Color="#18191C"/>
-    <SolidColorBrush x:Key="Surface2" Color="#222327"/>
-    <SolidColorBrush x:Key="SurfaceHover" Color="#2A2B30"/>
-    <SolidColorBrush x:Key="Field" Color="#111214"/>
-    <SolidColorBrush x:Key="Line" Color="#232428"/>
-    <SolidColorBrush x:Key="LineStrong" Color="#34363B"/>
-    <SolidColorBrush x:Key="Text" Color="#ECECEE"/>
-    <SolidColorBrush x:Key="TextMuted" Color="#9A9BA1"/>
-    <SolidColorBrush x:Key="TextDim" Color="#686A71"/>
-    <SolidColorBrush x:Key="Accent" Color="{StaticResource AccentColor}"/>
-    <SolidColorBrush x:Key="Accent2" Color="{StaticResource Accent2Color}"/>
-    <SolidColorBrush x:Key="Danger" Color="#E5534B"/>
-    <SolidColorBrush x:Key="Warning" Color="#D29922"/>
-    <SolidColorBrush x:Key="Info" Color="#9A9BA1"/>
-    <SolidColorBrush x:Key="AccentSoft" Color="#1A34C27F"/>
-    <SolidColorBrush x:Key="DangerSoft" Color="#1FE5534B"/>
-    <SolidColorBrush x:Key="WarningSoft" Color="#1FD29922"/>
-    <SolidColorBrush x:Key="InfoSoft" Color="#14FFFFFF"/>
-
-    <!-- Couleur des boutons principaux : blanc cassé, texte foncé. -->
-    <SolidColorBrush x:Key="PrimaryBg" Color="#ECECEE"/>
-    <SolidColorBrush x:Key="PrimaryHover" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="PrimaryText" Color="#141517"/>
-
-    <!-- Anciennes clés « dégradé » conservées pour le code, désormais en aplat. -->
-    <SolidColorBrush x:Key="AccentGradient" Color="{StaticResource AccentColor}"/>
-    <SolidColorBrush x:Key="DangerGradient" Color="#E5534B"/>
-    <SolidColorBrush x:Key="WarningGradient" Color="#D29922"/>
-    <SolidColorBrush x:Key="HeroGradient" Color="#1A1B1E"/>
-
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
     <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
     <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
@@ -171,7 +134,7 @@
     <Style x:Key="Btn.Danger" TargetType="Button" BasedOn="{StaticResource Btn.Base}">
         <Setter Property="Foreground" Value="{StaticResource Danger}"/>
         <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderBrush" Value="#55E5534B"/>
+        <Setter Property="BorderBrush" Value="{StaticResource DangerBorder}"/>
     </Style>
 
     <Style x:Key="Btn.Ghost" TargetType="Button" BasedOn="{StaticResource Btn.Base}">
@@ -246,11 +209,11 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bg" Property="Background" Value="#16171A"/>
+                            <Setter TargetName="bg" Property="Background" Value="{StaticResource NavHover}"/>
                             <Setter Property="Foreground" Value="{StaticResource Text}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="bg" Property="Background" Value="#1C1D21"/>
+                            <Setter TargetName="bg" Property="Background" Value="{StaticResource NavActive}"/>
                             <Setter TargetName="bar" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="icon" Property="Foreground" Value="{StaticResource Accent}"/>
                             <Setter Property="Foreground" Value="{StaticResource Text}"/>
@@ -296,9 +259,9 @@
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
                     <Grid Width="40" Height="22" Background="Transparent">
-                        <Border x:Name="track" CornerRadius="11" Background="Transparent" BorderBrush="#5A5C63" BorderThickness="1"/>
+                        <Border x:Name="track" CornerRadius="11" Background="Transparent" BorderBrush="{StaticResource SwitchTrackOff}" BorderThickness="1"/>
                         <Border x:Name="trackOn" CornerRadius="11" Background="{StaticResource Accent}" Opacity="0"/>
-                        <Ellipse x:Name="thumb" Width="12" Height="12" Fill="#9A9BA1" HorizontalAlignment="Left" Margin="5,0,0,0">
+                        <Ellipse x:Name="thumb" Width="12" Height="12" Fill="{StaticResource SwitchThumbOff}" HorizontalAlignment="Left" Margin="5,0,0,0">
                             <Ellipse.RenderTransform>
                                 <TranslateTransform X="0"/>
                             </Ellipse.RenderTransform>
@@ -360,7 +323,7 @@
     </Style>
 
     <Style TargetType="ToolTip">
-        <Setter Property="Background" Value="#222327"/>
+        <Setter Property="Background" Value="{StaticResource TooltipBg}"/>
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
         <Setter Property="BorderBrush" Value="{StaticResource LineStrong}"/>
         <Setter Property="Padding" Value="8,5"/>
@@ -382,10 +345,10 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Border x:Name="t" CornerRadius="3" Background="#34363B" Margin="2"/>
+                    <Border x:Name="t" CornerRadius="3" Background="{StaticResource ScrollThumbBrush}" Margin="2"/>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="t" Property="Background" Value="#4A4C52"/>
+                            <Setter TargetName="t" Property="Background" Value="{StaticResource ScrollThumbHover}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -457,7 +420,7 @@
         <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="#1B1C20"/>
+                <Setter Property="Background" Value="{StaticResource RowHover}"/>
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -471,7 +434,7 @@
         <Setter Property="Margin" Value="0,0,0,6"/>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="#1E1F23"/>
+                <Setter Property="Background" Value="{StaticResource RowHover}"/>
                 <Setter Property="BorderBrush" Value="{StaticResource LineStrong}"/>
             </Trigger>
         </Style.Triggers>

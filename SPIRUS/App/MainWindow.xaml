@@ -6,19 +6,19 @@
         FontFamily="{StaticResource UiFont}" Icon="Assets/vigie.ico" AllowDrop="True"
         TextOptions.TextFormattingMode="Ideal" UseLayoutRounding="True">
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+        <WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="-1" CornerRadius="0" UseAeroCaptionButtons="False"/>
     </WindowChrome.WindowChrome>
 
     <Grid x:Name="RootGrid">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="220"/>
+            <ColumnDefinition Width="236"/>
             <ColumnDefinition/>
         </Grid.ColumnDefinitions>
 
         <!-- ======================================== Barre latérale -->
-        <Border Background="{StaticResource Sidebar}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+        <Border Background="{StaticResource Sidebar}">
             <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="20,16,20,24">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="22,18,20,28">
                     <Image Source="Assets/vigie.png" Width="28" Height="28" RenderOptions.BitmapScalingMode="HighQuality"/>
                     <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="SPIRUS" FontFamily="{StaticResource DisplayFont}" FontSize="15" FontWeight="Bold" LineHeight="17"/>
@@ -26,7 +26,7 @@
                     </StackPanel>
                 </StackPanel>
 
-                <Border DockPanel.Dock="Bottom" Margin="10,0,10,12" Padding="12,10" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+                <Border DockPanel.Dock="Bottom" Margin="12,0,12,14" Padding="14,12" CornerRadius="10" Background="{StaticResource Surface}" BorderBrush="{StaticResource SheetBorder}" BorderThickness="1">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="{StaticResource Accent}" VerticalAlignment="Center"/>
@@ -57,20 +57,23 @@
         <!-- ======================================== Contenu -->
         <Grid Grid.Column="1">
             <Grid.RowDefinitions>
-                <RowDefinition Height="40"/>
+                <RowDefinition Height="44"/>
                 <RowDefinition/>
             </Grid.RowDefinitions>
 
-            <TextBlock x:Name="ModeLabel" Margin="32,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Caption}"/>
+            <TextBlock x:Name="ModeLabel" Margin="8,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Caption}"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" WindowChrome.IsHitTestVisibleInChrome="True">
                 <Button Style="{StaticResource Btn.Chrome}" Content="&#xE921;" Click="Minimize_Click" ToolTip="Réduire"/>
                 <Button x:Name="MaxButton" Style="{StaticResource Btn.Chrome}" Content="&#xE922;" Click="Maximize_Click" ToolTip="Agrandir"/>
                 <Button Style="{StaticResource Btn.Close}" Content="&#xE8BB;" Click="Close_Click" ToolTip="Fermer (SPIRUS reste actif en arrière-plan)"/>
             </StackPanel>
 
-            <ContentControl x:Name="PageHost" Grid.Row="1" Focusable="False"/>
+            <Border x:Name="Sheet" Grid.Row="1" Margin="0,0,10,10" CornerRadius="12" Background="{StaticResource Sheet}"
+                    BorderBrush="{StaticResource SheetBorder}" BorderThickness="1" ClipToBounds="True">
+                <ContentControl x:Name="PageHost" Margin="0,14,0,0" Focusable="False"/>
+            </Border>
 
-            <Border x:Name="DropOverlay" Grid.RowSpan="2" Background="#E6141517" Visibility="Collapsed" IsHitTestVisible="False">
+            <Border x:Name="DropOverlay" Grid.RowSpan="2" Background="{StaticResource DropOverlay}" Visibility="Collapsed" IsHitTestVisible="False">
                 <Border Margin="32" CornerRadius="8" BorderThickness="1.5" BorderBrush="{StaticResource TextMuted}">
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                         <TextBlock Style="{StaticResource Text.Icon}" FontSize="32" Text="&#xE896;" Foreground="{StaticResource Text}" HorizontalAlignment="Center"/>

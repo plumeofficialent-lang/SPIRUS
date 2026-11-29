@@ -23,6 +23,8 @@ public sealed class AppSettings
     public bool MinimizeToTray { get; set; } = true;
     public bool Notifications { get; set; } = true;
     public bool TrayHintShown { get; set; }
+    /// <summary>Apparence de l'interface : « Light » (clair, effet verre) ou « Dark » (sombre).</summary>
+    public string Theme { get; set; } = "Light";
 
     // Exclusions et fichiers autorisés
     public List<string> Exclusions { get; set; } = new();

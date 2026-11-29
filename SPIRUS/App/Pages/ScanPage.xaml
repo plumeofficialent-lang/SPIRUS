@@ -109,7 +109,7 @@
                 </UniformGrid>
 
                 <Grid Margin="0,12,0,0" Height="96" AllowDrop="True">
-                    <Rectangle RadiusX="8" RadiusY="8" Stroke="#3A3C42" StrokeThickness="1" StrokeDashArray="4 4" Fill="Transparent"/>
+                    <Rectangle RadiusX="8" RadiusY="8" Stroke="{StaticResource DashedStroke}" StrokeThickness="1" StrokeDashArray="4 4" Fill="Transparent"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <TextBlock Style="{StaticResource Text.Icon}" Text="&#xE896;" FontSize="20" Foreground="{StaticResource TextMuted}"/>
                         <StackPanel Margin="16,0,0,0">
@@ -151,7 +151,7 @@
                         <ColumnDefinition/>
                     </Grid.ColumnDefinitions>
                     <Grid Width="176" Height="176">
-                        <Ellipse Stroke="#2A2B30" StrokeThickness="6" Margin="3"/>
+                        <Ellipse Stroke="{StaticResource RingTrack}" StrokeThickness="6" Margin="3"/>
                         <Path x:Name="ProgressArc" Stroke="{StaticResource AccentGradient}" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin="0.5,0.5">
                             <Path.RenderTransform><RotateTransform x:Name="ArcSpin"/></Path.RenderTransform>
                         </Path>

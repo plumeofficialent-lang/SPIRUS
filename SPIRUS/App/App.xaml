@@ -3,9 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Application.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="Theme.xaml"/>
-            </ResourceDictionary.MergedDictionaries>
+            <!-- Palette (claire ou sombre) puis styles : chargés par App.ApplyTheme au démarrage. -->
         </ResourceDictionary>
     </Application.Resources>
 </Application>
