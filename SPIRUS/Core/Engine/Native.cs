@@ -88,33 +88,65 @@ public sealed class AmsiScanner : IDisposable
     [DllImport("amsi.dll", CharSet = CharSet.Unicode)]
     private static extern int AmsiScanBuffer(IntPtr context, byte[] buffer, uint length, string contentName, IntPtr session, out int result);
 
-    private IntPtr _context;
+    private const string AppName = "SPIRUS Antivirus";
+
+    /// <summary>
+    /// Un contexte AMSI par analyse simultanée : les fils d'analyse ne s'attendent plus
+    /// les uns les autres pendant que Windows examine un script.
+    /// </summary>
+    private readonly System.Collections.Concurrent.ConcurrentBag<IntPtr> _idle = new();
+    private readonly List<IntPtr> _all = new();
     private readonly object _lock = new();
+    private bool _disposed;
 
     public bool Available { get; }
 
     public AmsiScanner()
     {
-        try { Available = AmsiInitialize("SPIRUS Antivirus", out _context) == 0 && _context != IntPtr.Zero; }
+        try
+        {
+            Available = AmsiInitialize(AppName, out var context) == 0 && context != IntPtr.Zero;
+            if (Available) { _all.Add(context); _idle.Add(context); }
+        }
         catch { Available = false; }
+    }
+
+    private IntPtr Rent()
+    {
+        if (_idle.TryTake(out var c)) return c;
+        lock (_lock)
+        {
+            if (_disposed) return IntPtr.Zero;
+            try
+            {
+                if (_all.Count < 8 && AmsiInitialize(AppName, out c) == 0 && c != IntPtr.Zero) { _all.Add(c); return c; }
+            }
+            catch { }
+        }
+        return IntPtr.Zero;
     }
 
     /// <summary>Renvoie vrai si le moteur Windows considère le contenu comme malveillant.</summary>
     public bool IsMalicious(byte[] data, int length, string name)
     {
-        if (!Available || length <= 0) return false;
-        lock (_lock)
+        if (!Available || length <= 0 || _disposed) return false;
+        var context = Rent();
+        // Tous les contextes sont occupés : on attend le premier libéré.
+        for (int i = 0; context == IntPtr.Zero && i < 5000 && !_disposed; i++) { Thread.Sleep(1); context = Rent(); }
+        if (context == IntPtr.Zero) return false;
+        IntPtr session = IntPtr.Zero;
+        try
         {
-            if (_context == IntPtr.Zero) return false;
-            IntPtr session = IntPtr.Zero;
-            try
-            {
-                AmsiOpenSession(_context, out session);
-                int hr = AmsiScanBuffer(_context, data, (uint)length, name, session, out int result);
-                return hr == 0 && result >= 32768; // AMSI_RESULT_DETECTED
-            }
-            catch { return false; }
-            finally { if (session != IntPtr.Zero) AmsiCloseSession(_context, session); }
+            lock (_lock) if (_disposed) return false;
+            AmsiOpenSession(context, out session);
+            int hr = AmsiScanBuffer(context, data, (uint)length, name, session, out int result);
+            return hr == 0 && result >= 32768; // AMSI_RESULT_DETECTED
+        }
+        catch { return false; }
+        finally
+        {
+            if (session != IntPtr.Zero) AmsiCloseSession(context, session);
+            _idle.Add(context);
         }
     }
 
@@ -122,7 +154,10 @@ public sealed class AmsiScanner : IDisposable
     {
         lock (_lock)
         {
-            if (_context != IntPtr.Zero) { try { AmsiUninitialize(_context); } catch { } _context = IntPtr.Zero; }
+            if (_disposed) return;
+            _disposed = true;
+            foreach (var c in _all) { try { AmsiUninitialize(c); } catch { } }
+            _all.Clear();
         }
     }
 }

@@ -102,21 +102,26 @@ public sealed class FileMonitor : IDisposable
         try
         {
             var now = DateTime.UtcNow;
+            var ready = new List<(string Path, int Tries)>();
             foreach (var kv in _pending)
             {
                 if ((now - kv.Value.Last).TotalMilliseconds < 1200) continue; // on attend la fin de l'écriture
-                if (!_pending.TryRemove(kv.Key, out var v)) continue;
-                if (!File.Exists(kv.Key) || _engine.IsExcluded(kv.Key)) continue;
-                var r = _engine.ScanFile(kv.Key);
+                if (_pending.TryRemove(kv.Key, out var v)) ready.Add((kv.Key, v.Tries));
+            }
+            // Rafales (installation, décompression) : quelques analyses en parallèle, sans saturer la machine.
+            Parallel.ForEach(ready, new ParallelOptions { MaxDegreeOfParallelism = ready.Count > 8 ? 3 : 1 }, item =>
+            {
+                if (!File.Exists(item.Path) || _engine.IsExcluded(item.Path)) return;
+                var r = _engine.ScanFile(item.Path);
                 Interlocked.Increment(ref _scanned);
-                if (r.Verdict == Verdict.Error && v.Tries < 10 && r.Error.StartsWith("Fichier inaccessible"))
+                if (r.Verdict == Verdict.Error && item.Tries < 10 && r.Error.StartsWith("Fichier inaccessible"))
                 {
-                    _pending.TryAdd(kv.Key, (now, v.Tries + 1));
-                    continue;
+                    _pending.TryAdd(item.Path, (now, item.Tries + 1));
+                    return;
                 }
                 // Fichier de données repéré par une simple règle : ignoré en temps réel (voir Guardian).
                 if (r.IsThreat && r.AutoActionSafe) ThreatDetected?.Invoke(r);
-            }
+            });
             EvaluateRansomware();
         }
         catch { }

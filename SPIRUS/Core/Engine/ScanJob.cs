@@ -75,6 +75,7 @@ public sealed class ScanJob
         try { Task.WaitAll(tasks); } catch (AggregateException) { }
         _clock.Stop();
         _current = "";
+        _engine.SaveCache(); // la prochaine analyse sautera les fichiers inchangés
 
         return new ScanSummary
         {
@@ -97,6 +98,7 @@ public sealed class ScanJob
 
         var opts = new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint, RecurseSubdirectories = false };
         var stack = new Stack<(string Dir, int Depth)>();
+        var files = new List<string>();
         stack.Push((target.Path, 0));
         while (stack.Count > 0)
         {
@@ -104,9 +106,20 @@ public sealed class ScanJob
             _running.Wait(ct);
             var (dir, depth) = stack.Pop();
             if (_engine.IsExcluded(dir.TrimEnd('\\') + "\\") || dir.Equals(WinSxS, StringComparison.OrdinalIgnoreCase)) continue;
-            try { foreach (var f in Directory.EnumerateFiles(dir, "*", opts)) Add(f, target.RiskyOnly, queue, ct); } catch { }
-            if (depth < target.MaxDepth)
-                try { foreach (var sub in Directory.EnumerateDirectories(dir, "*", opts)) stack.Push((sub, depth + 1)); } catch { }
+            // Un seul parcours du dossier pour les fichiers et les sous-dossiers
+            files.Clear();
+            try
+            {
+                var entries = new System.IO.Enumeration.FileSystemEnumerable<(string Path, bool IsDir)>(dir,
+                    (ref System.IO.Enumeration.FileSystemEntry e) => (e.ToFullPath(), e.IsDirectory), opts);
+                foreach (var (path, isDir) in entries)
+                {
+                    if (!isDir) files.Add(path);
+                    else if (depth < target.MaxDepth) stack.Push((path, depth + 1));
+                }
+            }
+            catch { }
+            foreach (var f in files) Add(f, target.RiskyOnly, queue, ct);
         }
     }
 

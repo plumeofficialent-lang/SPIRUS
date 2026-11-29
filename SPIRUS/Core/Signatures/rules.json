@@ -1,5 +1,5 @@
 {
-  "version": "2026.11.11",
+  "version": "2026.11.29",
   "hashes": [
     { "sha256": "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f", "name": "EICAR.Test.Fichier" }
   ],
@@ -228,11 +228,11 @@
       ]
     },
     {
-      "id": "VIG-F001", "name": "PDF.ActionAutomatique", "category": "Document piégé", "score": 40, "targets": ["pdf"],
+      "id": "VIG-F001", "name": "PDF.ActionAutomatique", "category": "Document piégé", "score": 30, "targets": ["pdf"],
       "desc": "PDF contenant du JavaScript lancé à l'ouverture.",
       "groups": [
-        { "of": ["/javascript", "/js"] },
-        { "of": ["/openaction", "/aa"] }
+        { "of": ["/javascript", "/js ", "/js(", "/js<", "/js\n", "/js\r"] },
+        { "of": ["/openaction", "/aa<<", "/aa <<", "/aa\n", "/aa\r"] }
       ]
     },
     {
@@ -240,7 +240,7 @@
       "desc": "PDF qui tente de lancer un programme.",
       "groups": [
         { "of": ["/launch"] },
-        { "of": [".exe", "cmd", "powershell", ".bat", ".vbs"] }
+        { "of": [".exe", "cmd.exe", "cmd /c", "powershell", ".bat", ".vbs", ".cmd"] }
       ]
     },
     {

@@ -21,29 +21,66 @@ public sealed class ScanEngine : IDisposable
     private const int MaxArchiveDepth = 2;
     private const string Suspect = "Comportement suspect";
 
+    /// <summary>Fichiers « autres » (médias, données, disques virtuels…) au-delà de cette taille : seul l'en-tête est examiné.</summary>
+    private const int OtherContentLimit = 512 * 1024;
+
+    /// <summary>À incrémenter quand la logique de détection change : invalide la mémoire des fichiers sains.</summary>
+    private const int EngineLogicVersion = 2;
+
     private readonly Func<AppSettings> _settings;
     private readonly AmsiScanner _amsi = new();
-    private readonly ConcurrentDictionary<string, (long Size, DateTime Write, ScanResult Result)> _cache = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Fichiers sains déjà vus (persistant) ; les menaces, rares, sont gardées à part en mémoire.</summary>
+    private readonly ScanCache _clean = new(Path.Combine(AppPaths.DataDir, "scan-cache.bin"));
+    private readonly ConcurrentDictionary<ulong, (ulong Stamp, ScanResult Result)> _flagged = new();
+    private ulong _rulesFingerprint;
 
     public RuleSet Rules { get; private set; }
     public HashDatabase Hashes { get; private set; }
     public bool AmsiAvailable => _amsi.Available;
     public int SignatureCount => Rules.Rules.Count + Hashes.Count;
+    public int CachedCleanFiles => _clean.Count;
 
     public ScanEngine(Func<AppSettings> settings)
     {
         _settings = settings;
         Reload();
+        _clean.Load(Fingerprint(_settings()));
     }
 
     public void Reload()
     {
         Rules = RuleSet.Load();
         Hashes = HashDatabase.Load(Rules);
-        _cache.Clear();
+        ulong f = ScanCache.Combine(EngineLogicVersion, Rules.Version);
+        f = ScanCache.Combine(f, (ulong)Rules.Rules.Count);
+        f = ScanCache.Combine(f, (ulong)Rules.Patterns.Count);
+        f = ScanCache.Combine(f, (ulong)Hashes.Count);
+        foreach (var r in Rules.Rules) f = ScanCache.Combine(ScanCache.Combine(f, r.Id), (ulong)r.Score);
+        f = ScanCache.Combine(f, typeof(ScanEngine).Assembly.GetName().Version?.ToString());
+        _rulesFingerprint = f;
+        _flagged.Clear();
     }
 
-    public void ClearCache() => _cache.Clear();
+    /// <summary>
+    /// Oublie les menaces mémorisées. La mémoire des fichiers sains, elle, se vide d'elle-même
+    /// quand les signatures ou les réglages de détection changent.
+    /// </summary>
+    public void ClearCache() => _flagged.Clear();
+
+    /// <summary>Oublie aussi tous les fichiers sains : la prochaine analyse relira tout.</summary>
+    public void ClearAllCaches() { _flagged.Clear(); _clean.Clear(); }
+
+    /// <summary>Enregistre sur le disque la mémoire des fichiers sains (sans effet si rien n'a changé).</summary>
+    public void SaveCache() => _clean.Save();
+
+    private ulong Fingerprint(AppSettings s)
+    {
+        ulong f = ScanCache.Combine(_rulesFingerprint, (ulong)s.Sensitivity);
+        f = ScanCache.Combine(f, (ulong)((s.AmsiEnabled && _amsi.Available ? 1 : 0) | (s.ScanArchives ? 2 : 0)));
+        ulong allowed = 0;
+        foreach (var h in s.AllowedHashes) allowed ^= ScanCache.PathKey(h ?? ""); // indépendant de l'ordre
+        return ScanCache.Combine(f, allowed);
+    }
 
     // ---------------------------------------------------------------- types de fichiers
 
@@ -106,11 +143,13 @@ public sealed class ScanEngine : IDisposable
 
     // ---------------------------------------------------------------- exclusions
 
+    private static readonly string[] SelfExcluded = AppPaths.SelfExclusions().ToArray();
+
     public bool IsExcluded(string path)
     {
         string full;
         try { full = Path.GetFullPath(path); } catch { return false; }
-        foreach (var dir in AppPaths.SelfExclusions())
+        foreach (var dir in SelfExcluded)
             if (full.StartsWith(dir, StringComparison.OrdinalIgnoreCase)) return true;
         foreach (var raw in _settings().Exclusions)
         {
@@ -141,33 +180,64 @@ public sealed class ScanEngine : IDisposable
         if ((attrs & (0x1000 | 0x40000 | 0x400000)) != 0) return Fail(fi.FullName, Verdict.Skipped, "Fichier stocké en ligne (non téléchargé)");
         if (fi.Length > settings.MaxFileSizeMB * 1024L * 1024L) return Fail(fi.FullName, Verdict.Skipped, "Fichier trop volumineux");
 
-        if (useCache && _cache.TryGetValue(fi.FullName, out var c) && c.Size == fi.Length && c.Write == fi.LastWriteTimeUtc)
-            return c.Result;
-
+        _clean.SetFingerprint(Fingerprint(settings));
+        ulong key = ScanCache.PathKey(fi.FullName);
         ScanResult result;
+        ulong stamp;
         try
         {
-            using var fs = new FileStream(fi.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16, FileOptions.SequentialScan);
-            if (fs.Length <= InMemoryLimit)
+            using var handle = File.OpenHandle(fi.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, FileOptions.SequentialScan);
+            long size = RandomAccess.GetLength(handle);
+            stamp = ScanCache.Stamp(handle, size);
+            if (useCache)
             {
-                int length = (int)fs.Length;
-                var buffer = BufferPool.Rent(Math.Max(length, 1));
-                try
-                {
-                    fs.ReadExactly(buffer, 0, length);
-                    result = Analyze(new MemoryStream(buffer, 0, length, false), buffer, length, fi.FullName, fi.Name, 0, settings, ct);
-                }
-                finally { BufferPool.Return(buffer); }
+                if (_clean.IsClean(key, stamp)) return new ScanResult { Path = fi.FullName, DisplayPath = fi.FullName, Size = size, Verdict = Verdict.Clean };
+                if (_flagged.TryGetValue(key, out var f) && f.Stamp == stamp) return f.Result;
             }
-            else result = Analyze(fs, null, 0, fi.FullName, fi.Name, 0, settings, ct);
+
+            // Fichiers volumineux sans contenu actif (vidéos, images, bases de données, journaux…) :
+            // l'en-tête suffit à vérifier qu'il ne s'agit pas d'un programme déguisé.
+            Span<byte> head = stackalloc byte[32];
+            int headLen = RandomAccess.Read(handle, head, 0);
+            string ext = Path.GetExtension(fi.Name).ToLowerInvariant();
+            if (size > OtherContentLimit && !RiskyExts.Contains(ext) && Classify(ext, fi.Name, head[..headLen]) == FileKind.Other)
+                result = new ScanResult { Path = fi.FullName, DisplayPath = fi.FullName, Size = size, Verdict = Verdict.Clean };
+            else
+            {
+                using var fs = new FileStream(handle, FileAccess.Read, 1 << 16);
+                fs.Position = 0; // la lecture de l'en-tête a déplacé le curseur du fichier
+                if (size <= InMemoryLimit)
+                {
+                    int length = (int)size;
+                    var buffer = BufferPool.Rent(Math.Max(length, 1));
+                    try
+                    {
+                        fs.ReadExactly(buffer, 0, length);
+                        result = Analyze(new MemoryStream(buffer, 0, length, false), buffer, length, fi.FullName, fi.Name, 0, settings, ct);
+                    }
+                    finally { BufferPool.Return(buffer); }
+                }
+                else result = Analyze(fs, null, 0, fi.FullName, fi.Name, 0, settings, ct);
+            }
         }
         catch (OperationCanceledException) { throw; }
+        catch (FileNotFoundException) { return Fail(fi.FullName, Verdict.Error, "Fichier introuvable"); }
+        catch (DirectoryNotFoundException) { return Fail(fi.FullName, Verdict.Error, "Fichier introuvable"); }
         catch (UnauthorizedAccessException) { return Fail(fi.FullName, Verdict.Error, "Accès refusé"); }
         catch (IOException ex) { return Fail(fi.FullName, Verdict.Error, "Fichier inaccessible : " + ex.Message); }
         catch (Exception ex) { return Fail(fi.FullName, Verdict.Error, ex.Message); }
 
-        if (_cache.Count > 20_000) _cache.Clear();
-        _cache[fi.FullName] = (fi.Length, fi.LastWriteTimeUtc, result);
+        if (result.Verdict == Verdict.Clean)
+        {
+            _clean.MarkClean(key, stamp);
+            _flagged.TryRemove(key, out _);
+        }
+        else
+        {
+            _clean.Forget(key);
+            if (_flagged.Count > 2_000) _flagged.Clear();
+            _flagged[key] = (stamp, result);
+        }
         return result;
     }
 
@@ -261,7 +331,9 @@ public sealed class ScanEngine : IDisposable
                 var inner = ScanArchive(s, depth, settings, ct);
                 if (inner != null)
                 {
-                    detections.Add(new(inner.ThreatName, inner.Category, inner.Score, inner.Engine, $"Dans l'archive : {inner.DisplayPath} — {inner.Reasons.FirstOrDefault()}", false));
+                    // Un programme d'une archive ne peut pas être authentifié (signature) hors du disque :
+                    // seule une détection certaine (empreinte, moteur Windows) rend l'archive certainement dangereuse.
+                    detections.Add(new(inner.ThreatName, inner.Category, inner.Score, inner.Engine, $"Dans l'archive : {inner.DisplayPath} — {inner.Reasons.FirstOrDefault()}", !inner.Confirmed));
                     r.DisplayPath = (fullPath ?? name) + " ▸ " + inner.DisplayPath;
                 }
             }
@@ -273,18 +345,30 @@ public sealed class ScanEngine : IDisposable
             bool signedScript = kind == FileKind.Script && buffer != null && buffer.AsSpan(0, length).IndexOf("# SIG # Begin signature block"u8) >= 0;
             // Gros scripts empaquetés (extensions d'éditeur, bibliothèques minifiées) : les scripts piégés sont petits.
             if (kind == FileKind.Script && r.Size > 512 * 1024) factor = 0.35;
-            if ((pe != null || signedScript) && fullPath != null && detections.All(d => d.Reducible))
+            // Installeurs Windows (.msi) et scripts signés : WinVerifyTrust sait aussi les authentifier.
+            bool signable = pe != null ? pe.HasEmbeddedSignature : signedScript || (kind == FileKind.Office && ext is ".msi" or ".msp");
+            if ((pe != null || signable) && fullPath != null && detections.All(d => d.Reducible))
             {
-                r.Signed = (signedScript || pe.HasEmbeddedSignature) && Authenticode.IsTrusted(fullPath);
+                r.Signed = signable && Authenticode.IsTrusted(fullPath);
                 if (r.Signed) factor = 0.3;
                 else if (fullPath.Contains(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase)) factor = 0.3; // applications du Microsoft Store (paquets signés)
-                else if (fullPath.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.Windows), StringComparison.OrdinalIgnoreCase)) factor = 0.5;
+                else if (fullPath.StartsWith(WindowsDir, StringComparison.OrdinalIgnoreCase)) factor = 0.5;
             }
 
             var scored = detections
                 .Select(d => d.Reducible ? d with { Score = (int)Math.Round(d.Score * factor) } : d)
                 .OrderByDescending(d => d.Score).ToList();
-            int total = Math.Min(100, scored[0].Score + (int)Math.Round(scored.Skip(1).Sum(d => d.Score) * 0.3));
+
+            // Les indices d'un même phénomène (compression : entropie, sections modifiables, imports
+            // masqués…) ne s'additionnent pas : seul le plus fort compte.
+            int extra = 0;
+            bool packing = PackingHeuristics.Contains(scored[0].Name);
+            foreach (var d in scored.Skip(1))
+            {
+                if (PackingHeuristics.Contains(d.Name)) { if (packing) continue; packing = true; }
+                extra += d.Score;
+            }
+            int total = Math.Min(100, scored[0].Score + (int)Math.Round(extra * 0.3));
 
             var (malicious, suspicious) = settings.Sensitivity switch
             {
@@ -292,6 +376,10 @@ public sealed class ScanEngine : IDisposable
                 Sensitivity.High => (70, 40),
                 _ => (80, 50)
             };
+            // Des indices structurels seuls ne prouvent rien : sans signature ni règle de comportement,
+            // le fichier peut être signalé comme suspect mais jamais déclaré menace (ni neutralisé seul).
+            if (scored.All(d => d.Engine == "Heuristique")) total = Math.Min(total, malicious - 1);
+            r.Confirmed = !scored[0].Reducible;
             r.Score = total;
             r.Verdict = total >= malicious ? Verdict.Malicious : total >= suspicious ? Verdict.Suspicious : Verdict.Clean;
             r.ThreatName = scored[0].Name;
@@ -359,6 +447,14 @@ public sealed class ScanEngine : IDisposable
         ".yp", ".mew", ".boom", ".ccg", ".charmve"
     };
 
+    private static readonly string WindowsDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows) + "\\";
+
+    /// <summary>Indices qui traduisent tous la même chose : un exécutable compressé ou protégé.</summary>
+    private static readonly HashSet<string> PackingHeuristics = new(StringComparer.Ordinal)
+    {
+        "Heur.Compresse", "Heur.CodeChiffre", "Heur.PointEntreeModifiable", "Heur.SectionsWX", "Heur.SansImports", "Heur.ImportsDynamiques"
+    };
+
     private static void PeHeuristics(PeInfo pe, List<Detection> d)
     {
         var packers = pe.Sections.Where(x => PackerSections.Contains(x.Name)).Select(x => x.Name).Distinct().ToList();
@@ -391,23 +487,23 @@ public sealed class ScanEngine : IDisposable
 
         if (Has("VirtualAllocEx", "NtAllocateVirtualMemory", "ZwAllocateVirtualMemory") && Has("WriteProcessMemory", "NtWriteVirtualMemory")
             && Has("CreateRemoteThread", "CreateRemoteThreadEx", "NtCreateThreadEx", "RtlCreateUserThread", "QueueUserAPC", "NtQueueApcThread"))
-            d.Add(new("Heur.Injection", "Cheval de Troie", 45, "Heuristique", "Capable d'injecter du code dans d'autres programmes", true));
+            d.Add(new("Heur.Injection", "Cheval de Troie", 30, "Heuristique", "Capable d'injecter du code dans d'autres programmes", true));
 
         if (Has("NtUnmapViewOfSection", "ZwUnmapViewOfSection") && Has("SetThreadContext", "Wow64SetThreadContext", "NtSetContextThread") && Has("ResumeThread", "NtResumeThread"))
-            d.Add(new("Heur.ProcessHollowing", "Cheval de Troie", 50, "Heuristique", "Remplace le code d'un programme légitime en mémoire (process hollowing)", true));
+            d.Add(new("Heur.ProcessHollowing", "Cheval de Troie", 40, "Heuristique", "Remplace le code d'un programme légitime en mémoire (process hollowing)", true));
 
         if (Has("SetWindowsHookExA", "SetWindowsHookExW") && Has("GetAsyncKeyState", "GetKeyboardState", "MapVirtualKeyA", "MapVirtualKeyW") && Has("GetForegroundWindow"))
             d.Add(new("Heur.Keylogger", "Enregistreur de frappe", 25, "Heuristique", "Surveille le clavier et la fenêtre active", true));
 
         if (Has("URLDownloadToFileA", "URLDownloadToFileW") && Has("WinExec", "ShellExecuteA", "ShellExecuteW", "ShellExecuteExA", "ShellExecuteExW", "CreateProcessA", "CreateProcessW"))
-            d.Add(new("Heur.Telechargeur", "Téléchargeur", 35, "Heuristique", "Télécharge un fichier depuis Internet puis l'exécute", true));
+            d.Add(new("Heur.Telechargeur", "Téléchargeur", 25, "Heuristique", "Télécharge un fichier depuis Internet puis l'exécute", true));
 
         if (Has("CryptEncrypt", "BCryptEncrypt") && Has("FindFirstFileW", "FindFirstFileExW", "FindFirstFileA") && Has("FindNextFileW", "FindNextFileA")
             && Has("MoveFileExW", "MoveFileW", "DeleteFileW"))
             d.Add(new("Heur.ChiffrementFichiers", "Rançongiciel", 20, "Heuristique", "Parcourt les dossiers et chiffre des fichiers", true));
 
         if (Has("MiniDumpWriteDump") && Has("OpenProcess") && Has("AdjustTokenPrivileges", "LookupPrivilegeValueW", "LookupPrivilegeValueA"))
-            d.Add(new("Heur.VolIdentifiants", "Outil de piratage", 35, "Heuristique", "Peut copier la mémoire d'autres processus (vol d'identifiants)", true));
+            d.Add(new("Heur.VolIdentifiants", "Outil de piratage", 25, "Heuristique", "Peut copier la mémoire d'autres processus (vol d'identifiants)", true));
     }
 
     private static readonly Regex DoubleExtension = new(
@@ -461,5 +557,9 @@ public sealed class ScanEngine : IDisposable
         catch { return null; }
     }
 
-    public void Dispose() => _amsi.Dispose();
+    public void Dispose()
+    {
+        _clean.Save();
+        _amsi.Dispose();
+    }
 }

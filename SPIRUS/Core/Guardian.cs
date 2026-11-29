@@ -56,6 +56,7 @@ public sealed class Guardian : IDisposable
     /// <summary>Version précédente si SPIRUS vient d'être mis à jour, sinon null.</summary>
     public string JustUpdatedFrom { get; private set; }
     private readonly DateTime _startedAt = DateTime.Now;
+    private DateTime _lastCacheSave = DateTime.Now;
     private bool _checkingUpdate;
 
     public Guardian()
@@ -264,6 +265,11 @@ public sealed class Guardian : IDisposable
             if (UpdatesEnabled && Settings.AutoUpdate && CurrentJob == null && (now - _startedAt).TotalMinutes >= 1
                 && (Settings.LastUpdateCheck == null || (now - Settings.LastUpdateCheck.Value).TotalHours >= 6))
                 _ = AutoUpdateAsync();
+            if (CurrentJob == null && (now - _lastCacheSave).TotalMinutes >= 15)
+            {
+                _lastCacheSave = now;
+                Engine.SaveCache(); // fichiers analysés par la protection en temps réel
+            }
             if (CurrentJob == null && !_updating) MemoryTrim.RunIfDue(TimeSpan.FromMinutes(10));
         }
         catch { }

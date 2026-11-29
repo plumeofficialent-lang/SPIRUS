@@ -32,6 +32,9 @@ public sealed class ScanResult
     /// </summary>
     public bool AutoActionSafe { get; set; }
 
+    /// <summary>Menace certaine : empreinte connue, moteur Windows (AMSI) ou fichier de test — pas une simple présomption.</summary>
+    public bool Confirmed { get; set; }
+
     public bool IsThreat => Verdict is Verdict.Suspicious or Verdict.Malicious;
 
     public string VerdictLabel => Verdict switch

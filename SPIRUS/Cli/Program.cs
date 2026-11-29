@@ -11,6 +11,7 @@ if (args.Length == 0 || args[0] is "-h" or "--help" or "aide")
 
           spirus-cli scan <fichier|dossier> [...]   Analyse les fichiers et dossiers indiqués
           spirus-cli quick                          Analyse rapide (zones à risque, démarrage, processus)
+          spirus-cli check <fichier> [...]          Détail de l'analyse d'un fichier (score, raisons, erreur)
           spirus-cli test <dossier>                 Crée un fichier de test inoffensif détectable
           spirus-cli watch [secondes]               Protection en temps réel dans la console
           spirus-cli info                           Affiche l'état du moteur
@@ -32,6 +33,7 @@ switch (args[0].ToLowerInvariant())
         Console.WriteLine($"Motifs      : {engine.Rules.Patterns.Count} ({engine.Rules.Automaton.StateCount} états Aho-Corasick)");
         Console.WriteLine($"Empreintes  : {engine.Hashes.Count:N0}");
         Console.WriteLine($"AMSI        : {(engine.AmsiAvailable ? "disponible" : "indisponible")}");
+        Console.WriteLine($"Mémoire     : {engine.CachedCleanFiles:N0} fichiers sains déjà vérifiés");
         Console.WriteLine($"Données     : {AppPaths.DataDir}");
         return 0;
 
@@ -63,6 +65,23 @@ switch (args[0].ToLowerInvariant())
         Console.WriteLine();
         Console.WriteLine($"{summary.FilesScanned:N0} fichier(s) analysé(s) en {Format.Duration(summary.Duration)} — {summary.ThreatCount} menace(s), {summary.Errors} erreur(s).");
         return summary.ThreatCount > 0 ? 1 : 0;
+
+    case "check":
+        // Diagnostic détaillé d'un fichier (sans la mémoire des fichiers sains).
+        if (args.Length < 2) { Console.Error.WriteLine("Indiquez un fichier."); return 2; }
+        int code = 0;
+        foreach (var path in args.Skip(1))
+        {
+            var res = engine.ScanFile(path, useCache: false);
+            Console.WriteLine($"{res.DisplayPath}");
+            Console.WriteLine($"  Verdict : {res.VerdictLabel}  (score {res.Score}{(res.Signed ? ", signé" : "")}{(res.Confirmed ? ", confirmé" : "")})");
+            if (!string.IsNullOrEmpty(res.ThreatName)) Console.WriteLine($"  Nom     : {res.ThreatName} [{res.Engine}]");
+            if (!string.IsNullOrEmpty(res.Error)) Console.WriteLine($"  Erreur  : {res.Error}");
+            if (!string.IsNullOrEmpty(res.Sha256)) Console.WriteLine($"  SHA-256 : {res.Sha256}");
+            foreach (var reason in res.Reasons) Console.WriteLine($"  - {reason}");
+            if (res.IsThreat) code = 1;
+        }
+        return code;
 
     case "update":
         // Vérifie la dernière release GitHub ; avec --download, télécharge et contrôle l'installeur.

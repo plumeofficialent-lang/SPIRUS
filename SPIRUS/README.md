@@ -39,8 +39,9 @@ SPIRUS a besoin du runtime **.NET 10 Desktop** (gratuit, Microsoft), déjà pré
 4. **Heuristiques de leurre** : double extension (`facture.pdf.exe`), caractère d'inversion RTLO, programme déguisé en image, raccourci anormalement gros.
 5. **Archives** : contenu des ZIP, documents Office et JAR, sur deux niveaux, avec protection contre les bombes de décompression.
 6. **Deuxième avis AMSI** : les scripts et documents sont aussi soumis au moteur antivirus de Windows.
-7. **Réduction des faux positifs** : les programmes et scripts signés par un éditeur de confiance (Authenticode) voient leur score fortement réduit, tout comme les gros scripts empaquetés (extensions d'éditeur, bibliothèques).
-8. **Garde-fou** : un simple fichier de données (base d'une application, cache, journal) n'est jamais mis en quarantaine automatiquement. SPIRUS vous demande d'abord, sauf menace confirmée par empreinte ou par le moteur Windows.
+7. **Réduction des faux positifs** : les programmes, scripts et installeurs `.msi` signés par un éditeur de confiance (Authenticode) voient leur score fortement réduit, tout comme les gros scripts empaquetés (extensions d'éditeur, bibliothèques). Les indices d'un même phénomène (un exécutable compressé lève à la fois l'entropie, les sections modifiables et les imports masqués) ne comptent qu'une fois.
+8. **Garde-fou** : des indices structurels seuls (heuristiques) ne suffisent jamais à déclarer une menace : le fichier peut être signalé comme suspect, mais n'est jamais neutralisé sans votre accord. Un simple fichier de données (base d'une application, cache, journal) n'est jamais mis en quarantaine automatiquement. Seule une menace confirmée (empreinte, moteur Windows) ou une règle de comportement l'est.
+9. **Mémoire des fichiers sains** : un fichier déjà reconnu sain n'est pas relu tant qu'il n'a pas changé (taille, date d'écriture, date de modification NTFS) et que les signatures et les réglages de détection restent les mêmes. Cette mémoire est conservée entre deux sessions (`scan-cache.bin`, 16 octets par fichier) : la deuxième analyse d'un même dossier est quasi instantanée. Les gros fichiers sans contenu actif (vidéos, images, bases de données…) ne sont examinés que par leur en-tête.
 
 Testé sur cette machine : System32 (20 447 fichiers en 8 s) et Program Files (154 660 fichiers en 4 min 25 s), **sans aucun faux positif** après réglage.
 
@@ -83,6 +84,7 @@ Créez `%LocalAppData%\SPIRUS\Signatures\custom-rules.json` sur ce modèle, puis
 ```
 spirus-cli scan <fichier|dossier> [...]   analyse (code de sortie 1 si menace)
 spirus-cli quick                          analyse rapide
+spirus-cli check <fichier> [...]          détail d'un fichier (score, raisons, signature)
 spirus-cli watch [secondes]               protection temps réel dans la console
 spirus-cli test <dossier>                 crée le fichier de test
 spirus-cli info                           état du moteur
