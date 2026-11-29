@@ -14,6 +14,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Même apparence que SPIRUS : palette claire puis styles (Theme.xaml ne définit plus les couleurs). -->
+    <Page Include="..\App\Palette.Light.xaml" Link="Palette.Light.xaml" />
     <Page Include="..\App\Theme.xaml" Link="Theme.xaml" />
     <Resource Include="..\App\Assets\vigie.png" Link="Assets\vigie.png" />
     <EmbeddedResource Include="..\README.md" LogicalName="payload/README.md" />

@@ -136,7 +136,7 @@ public partial class SetupWindow : Window
     {
         base.OnSourceInitialized(e);
         var hwnd = new WindowInteropHelper(this).Handle;
-        int dark = 1, round = 2;
+        int dark = 0, round = 2; // fenêtre claire, comme SPIRUS
         DwmSetWindowAttribute(hwnd, 20, ref dark, 4);
         DwmSetWindowAttribute(hwnd, 33, ref round, 4);
     }

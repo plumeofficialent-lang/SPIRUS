@@ -14,7 +14,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ProgressBar">
                         <Grid>
-                            <Border x:Name="PART_Track" CornerRadius="3" Background="#1A1A1A"/>
+                            <Border x:Name="PART_Track" CornerRadius="3" Background="{StaticResource RingTrack}"/>
                             <Border x:Name="PART_Indicator" CornerRadius="3" HorizontalAlignment="Left" Background="{StaticResource AccentGradient}"/>
                         </Grid>
                     </ControlTemplate>
@@ -115,7 +115,7 @@
                 <DockPanel x:Name="DonePanel" Visibility="Collapsed">
                     <Button DockPanel.Dock="Bottom" Style="{StaticResource Btn.Primary}" Content="Terminer" Click="Finish_Click" HorizontalAlignment="Right" MinWidth="150"/>
                     <StackPanel VerticalAlignment="Center">
-                        <Border Width="88" Height="88" CornerRadius="44" Background="{StaticResource AccentSoft}" BorderBrush="#2A2A2A" BorderThickness="1">
+                        <Border Width="88" Height="88" CornerRadius="44" Background="{StaticResource AccentSoft}" BorderBrush="{StaticResource Line}" BorderThickness="1">
                             <TextBlock Style="{StaticResource Text.Icon}" Text="&#xE73E;" FontSize="38" HorizontalAlignment="Center"/>
                         </Border>
                         <TextBlock x:Name="DoneTitle" Text="SPIRUS est installé" Style="{StaticResource Text.H1}" HorizontalAlignment="Center" Margin="0,22,0,0"/>
