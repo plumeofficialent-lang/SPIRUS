@@ -7,7 +7,7 @@
             <TextBlock Text="Les boucliers de SPIRUS fonctionnent en permanence, même quand cette fenêtre est fermée." Style="{StaticResource Text.Muted}" FontSize="14" Margin="0,4,0,0"/>
             <StackPanel x:Name="Rows"/>
 
-            <TextBlock Text="SENSIBILITÉ DES HEURISTIQUES" Style="{StaticResource Text.Caption}" Margin="4,22,0,10"/>
+            <TextBlock Text="Sensibilité" Style="{StaticResource Text.H3}" Margin="2,22,0,8"/>
             <Border Style="{StaticResource Card}">
                 <DockPanel>
                     <Border DockPanel.Dock="Right" CornerRadius="6" Background="{StaticResource Field}" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="2" VerticalAlignment="Center">

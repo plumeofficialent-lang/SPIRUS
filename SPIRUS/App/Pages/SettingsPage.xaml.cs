@@ -140,6 +140,7 @@ public partial class SettingsPage : UserControl, IPage
             "Moteur multicouche : empreintes SHA-256, règles multi-motifs (Aho-Corasick), heuristiques des exécutables, analyse des archives et deuxième avis AMSI. "
             + "SPIRUS complète Microsoft Defender : gardez Defender activé.", null));
 
+        UiKit.Group(Rows);
         Dispatcher.BeginInvoke(() => Scroller.ScrollToVerticalOffset(offset), System.Windows.Threading.DispatcherPriority.Loaded);
     }
 

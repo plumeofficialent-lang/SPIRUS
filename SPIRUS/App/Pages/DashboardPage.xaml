@@ -7,7 +7,7 @@
             <TextBlock x:Name="Greeting" Style="{StaticResource Text.Muted}" Margin="0,2,0,20"/>
 
             <!-- ==================================== État -->
-            <Border Style="{StaticResource Card}" Padding="20,18">
+            <Border Style="{StaticResource Card}" Padding="24,22">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -15,19 +15,19 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <Viewbox Width="44" Height="44" VerticalAlignment="Top" Margin="0,2,0,0">
+                    <Viewbox Width="56" Height="56" VerticalAlignment="Center">
                         <Canvas Width="256" Height="256">
                             <Path x:Name="ShieldPath" Fill="{StaticResource Accent}"
-                                  Data="M128,12 C160,32 196,42 228,42 L228,118 C228,182 182,224 128,246 C74,224 28,182 28,118 L28,42 C60,42 96,32 128,12 Z"/>
+                                  Data="M128,8 C164,24 190,32 226,32 L226,128 C226,196 172,228 128,248 C84,228 30,196 30,128 L30,32 C66,32 92,24 128,8 Z"/>
                             <Path x:Name="ShieldMark" Stroke="{StaticResource Surface}" StrokeThickness="24" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                   Data="M78,130 L114,166 L180,96"/>
                         </Canvas>
                     </Viewbox>
 
-                    <StackPanel Grid.Column="1" Margin="18,0,24,0" VerticalAlignment="Center">
+                    <StackPanel Grid.Column="1" Margin="20,0,24,0" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock x:Name="HeroTitle" FontFamily="{StaticResource DisplayFont}" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
-                            <Border x:Name="StatusChip" CornerRadius="4" Padding="7,2" Margin="10,1,0,0" Background="{StaticResource AccentSoft}" VerticalAlignment="Center">
+                            <TextBlock x:Name="HeroTitle" FontFamily="{StaticResource DisplayFont}" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                            <Border x:Name="StatusChip" Visibility="Collapsed" CornerRadius="4" Padding="7,2" Margin="10,1,0,0" Background="{StaticResource AccentSoft}" VerticalAlignment="Center">
                                 <TextBlock x:Name="StatusChipText" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource Accent}"/>
                             </Border>
                         </StackPanel>
@@ -45,10 +45,9 @@
             </Border>
 
             <!-- ==================================== Chiffres -->
-            <Border Style="{StaticResource Card}" Padding="0" Margin="0,12,0,0">
+            <Border Style="{StaticResource Card}" Padding="0" Margin="0,16,0,0">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition/>
                         <ColumnDefinition/>
                         <ColumnDefinition/>
                         <ColumnDefinition/>
@@ -72,18 +71,11 @@
                             <TextBlock x:Name="StatLastSub" Style="{StaticResource Text.Muted}" FontSize="12" LineHeight="17"/>
                         </StackPanel>
                     </Border>
-                    <Border Grid.Column="3" BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0">
-                        <StackPanel Margin="20,16">
-                            <TextBlock Text="Signatures" Style="{StaticResource Text.Caption}"/>
-                            <TextBlock x:Name="StatSignatures" Style="{StaticResource Text.Stat}" Margin="0,4,0,0"/>
-                            <TextBlock x:Name="StatSignaturesSub" Style="{StaticResource Text.Muted}" FontSize="12" LineHeight="17"/>
-                        </StackPanel>
-                    </Border>
                 </Grid>
             </Border>
 
             <!-- ==================================== Modules et activité -->
-            <Grid Margin="0,12,0,0">
+            <Grid Margin="0,16,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="1.1*"/>
                     <ColumnDefinition Width="12"/>
@@ -177,13 +169,13 @@
             </Grid>
 
             <!-- ==================================== Droits administrateur -->
-            <Border x:Name="AdminBanner" Margin="0,12,0,0" CornerRadius="8" Padding="18,12" BorderBrush="{StaticResource Line}" BorderThickness="1">
+            <Border x:Name="AdminBanner" Margin="0,16,0,0" CornerRadius="8" Padding="18,12" BorderBrush="{StaticResource Line}" BorderThickness="1">
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Secondary}" Click="Elevate_Click" VerticalAlignment="Center" Margin="16,0,0,0" Content="Relancer en administrateur"/>
                     <TextBlock Style="{StaticResource Text.Icon}" Text="&#xE946;" Foreground="{StaticResource TextMuted}" FontSize="15" Margin="0,0,12,0" VerticalAlignment="Top" Padding="0,2,0,0"/>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="Mode utilisateur standard" FontSize="13"/>
-                        <TextBlock Style="{StaticResource Text.Muted}" FontSize="12.5" Text="SPIRUS protège vos fichiers personnels. Pour neutraliser les menaces dans les dossiers système, relancez-le avec les droits administrateur."/>
+                        <TextBlock Style="{StaticResource Text.Muted}" FontSize="12.5" Text="Les menaces situées dans les dossiers système ne peuvent être neutralisées qu'avec les droits administrateur."/>
                     </StackPanel>
                 </DockPanel>
             </Border>

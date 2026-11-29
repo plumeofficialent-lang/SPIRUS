@@ -61,6 +61,42 @@ public static class UiKit
         return new Border { Style = R<Style>("Row"), Padding = new Thickness(16, 11, 16, 11), Child = grid };
     }
 
+    /// <summary>
+    /// Regroupe les lignes consécutives d'un panneau dans une seule carte, séparées par de fins filets
+    /// (au lieu d'une boîte par ligne) : présentation plus calme, à la manière des réglages de Windows.
+    /// </summary>
+    public static void Group(Panel panel)
+    {
+        var rowStyle = R<Style>("Row");
+        var items = new System.Collections.Generic.List<UIElement>();
+        foreach (UIElement child in panel.Children) items.Add(child);
+        panel.Children.Clear();
+
+        StackPanel current = null;
+        foreach (var item in items)
+        {
+            if (item is Border b && b.Style == rowStyle)
+            {
+                if (current == null)
+                {
+                    current = new StackPanel();
+                    panel.Children.Add(new Border { Style = R<Style>("Card"), Padding = new Thickness(0), Child = current, ClipToBounds = true });
+                }
+                double indent = b.Margin.Left;
+                b.Style = R<Style>("Row.Flat");
+                b.Margin = new Thickness(0);
+                b.Padding = new Thickness(18 + indent, 13, 18, 13);
+                b.BorderThickness = new Thickness(0, current.Children.Count == 0 ? 0 : 1, 0, 0);
+                current.Children.Add(b);
+            }
+            else
+            {
+                current = null;
+                panel.Children.Add(item);
+            }
+        }
+    }
+
     public static Border Toggle(string glyph, string title, string description, bool value, Action<bool> changed, bool enabled = true, string tone = "Accent")
     {
         var box = new CheckBox { Style = R<Style>("Switch"), IsChecked = value, IsEnabled = enabled };

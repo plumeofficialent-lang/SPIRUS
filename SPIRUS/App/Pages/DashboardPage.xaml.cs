@@ -43,8 +43,6 @@ public partial class DashboardPage : UserControl, IPage
         StatBlockedSub.Text = $"{_g.Quarantine.Count} fichier(s) en quarantaine";
         StatLast.Text = Format.Ago(s.LastScanDate);
         StatLastSub.Text = s.LastScanDate == null ? "Lancez votre première analyse" : $"{s.LastScanKind} — {s.LastScanThreats} menace(s)";
-        StatSignatures.Text = _g.Engine.SignatureCount.ToString("N0");
-        StatSignaturesSub.Text = $"{_g.Engine.Rules.Rules.Count} règles • mise à jour : {Format.Ago(s.LastSignatureUpdate).ToLowerInvariant()}";
 
         Modules.ItemsSource = BuildModules();
         RefreshActivity();

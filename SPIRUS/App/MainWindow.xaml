@@ -18,9 +18,12 @@
         <!-- ======================================== Barre latérale -->
         <Border Background="{StaticResource Sidebar}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
             <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="22,18,20,22">
-                    <Image Source="Assets/vigie.png" Width="22" Height="22" RenderOptions.BitmapScalingMode="HighQuality"/>
-                    <TextBlock Text="SPIRUS" FontFamily="{StaticResource DisplayFont}" FontSize="15" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="20,16,20,24">
+                    <Image Source="Assets/vigie.png" Width="28" Height="28" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="SPIRUS" FontFamily="{StaticResource DisplayFont}" FontSize="15" FontWeight="Bold" LineHeight="17"/>
+                        <TextBlock Text="Antivirus" Style="{StaticResource Text.Caption}" FontSize="11"/>
+                    </StackPanel>
                 </StackPanel>
 
                 <Border DockPanel.Dock="Bottom" Margin="10,0,10,12" Padding="12,10" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">

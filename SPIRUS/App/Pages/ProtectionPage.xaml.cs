@@ -38,7 +38,7 @@ public partial class ProtectionPage : UserControl, IPage
         var usbAuto = UiKit.Toggle(null, "Analyser automatiquement les nouveaux périphériques",
             "Lance une analyse complète de la clé dès son insertion (fichiers autorun, programmes cachés…).",
             s.UsbAutoScan, v => Set(() => s.UsbAutoScan = v, null), s.UsbMonitorEnabled);
-        usbAuto.Margin = new Thickness(56, 0, 0, 8);
+        usbAuto.Margin = new Thickness(34, 0, 0, 0); // sous-option : décalée sous son interrupteur parent
         Rows.Children.Add(usbAuto);
 
         Rows.Children.Add(UiKit.SectionTitle("Moteur d'analyse"));
@@ -56,6 +56,8 @@ public partial class ProtectionPage : UserControl, IPage
         Rows.Children.Add(UiKit.Toggle("", "Quarantaine automatique",
             "Neutralise immédiatement les menaces confirmées. Les fichiers seulement suspects vous sont toujours soumis.",
             s.AutoQuarantine, v => Set(() => s.AutoQuarantine = v, null), true, "Warning"));
+
+        UiKit.Group(Rows);
 
         SensLow.IsChecked = s.Sensitivity == Sensitivity.Low;
         SensNormal.IsChecked = s.Sensitivity == Sensitivity.Normal;

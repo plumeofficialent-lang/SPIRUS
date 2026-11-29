@@ -4,15 +4,15 @@
     <!-- ============================================================ Palette -->
     <!-- Gris neutres, aplats, filets fins. Pas de dégradés ni de halos.
          Une seule couleur d'état « sain » (vert sobre) ; ambre = protection désactivée, rouge = danger. -->
-    <Color x:Key="AccentColor">#3FB97A</Color>
-    <Color x:Key="Accent2Color">#3A5F4C</Color>
-    <SolidColorBrush x:Key="Bg" Color="#141517"/>
-    <SolidColorBrush x:Key="Sidebar" Color="#0F1012"/>
-    <SolidColorBrush x:Key="Surface" Color="#1A1B1E"/>
+    <Color x:Key="AccentColor">#34C27F</Color>
+    <Color x:Key="Accent2Color">#2C5A45</Color>
+    <SolidColorBrush x:Key="Bg" Color="#121315"/>
+    <SolidColorBrush x:Key="Sidebar" Color="#0D0E10"/>
+    <SolidColorBrush x:Key="Surface" Color="#18191C"/>
     <SolidColorBrush x:Key="Surface2" Color="#222327"/>
     <SolidColorBrush x:Key="SurfaceHover" Color="#2A2B30"/>
     <SolidColorBrush x:Key="Field" Color="#111214"/>
-    <SolidColorBrush x:Key="Line" Color="#26272B"/>
+    <SolidColorBrush x:Key="Line" Color="#232428"/>
     <SolidColorBrush x:Key="LineStrong" Color="#34363B"/>
     <SolidColorBrush x:Key="Text" Color="#ECECEE"/>
     <SolidColorBrush x:Key="TextMuted" Color="#9A9BA1"/>
@@ -22,7 +22,7 @@
     <SolidColorBrush x:Key="Danger" Color="#E5534B"/>
     <SolidColorBrush x:Key="Warning" Color="#D29922"/>
     <SolidColorBrush x:Key="Info" Color="#9A9BA1"/>
-    <SolidColorBrush x:Key="AccentSoft" Color="#1A3FB97A"/>
+    <SolidColorBrush x:Key="AccentSoft" Color="#1A34C27F"/>
     <SolidColorBrush x:Key="DangerSoft" Color="#1FE5534B"/>
     <SolidColorBrush x:Key="WarningSoft" Color="#1FD29922"/>
     <SolidColorBrush x:Key="InfoSoft" Color="#14FFFFFF"/>
@@ -85,8 +85,8 @@
         <Setter Property="Background" Value="{StaticResource Surface}"/>
         <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="8"/>
-        <Setter Property="Padding" Value="18"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Padding" Value="20"/>
     </Style>
 
     <Style x:Key="IconBadge" TargetType="Border">
@@ -237,6 +237,7 @@
                 <ControlTemplate TargetType="RadioButton">
                     <Grid>
                         <Border x:Name="bg" CornerRadius="6" Background="Transparent"/>
+                        <Border x:Name="bar" Width="3" Height="16" CornerRadius="1.5" HorizontalAlignment="Left" Background="{StaticResource Accent}" Visibility="Hidden"/>
                         <StackPanel Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
                             <TextBlock x:Name="icon" Text="{TemplateBinding Tag}" FontFamily="{StaticResource IconFont}" FontSize="15" Width="18" VerticalAlignment="Center"/>
                             <ContentPresenter Margin="12,0,0,0" VerticalAlignment="Center"/>
@@ -245,11 +246,13 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bg" Property="Background" Value="#1A1B1E"/>
+                            <Setter TargetName="bg" Property="Background" Value="#16171A"/>
                             <Setter Property="Foreground" Value="{StaticResource Text}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="bg" Property="Background" Value="#222327"/>
+                            <Setter TargetName="bg" Property="Background" Value="#1C1D21"/>
+                            <Setter TargetName="bar" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="icon" Property="Foreground" Value="{StaticResource Accent}"/>
                             <Setter Property="Foreground" Value="{StaticResource Text}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -447,6 +450,16 @@
                 </Style>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <Style x:Key="Row.Flat" TargetType="Border">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="#1B1C20"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <Style x:Key="Row" TargetType="Border">
