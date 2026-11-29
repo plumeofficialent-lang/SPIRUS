@@ -12,6 +12,8 @@ if (args.Length == 0 || args[0] is "-h" or "--help" or "aide")
           spirus-cli scan <fichier|dossier> [...]   Analyse les fichiers et dossiers indiqués
           spirus-cli quick                          Analyse rapide (zones à risque, démarrage, processus)
           spirus-cli check <fichier> [...]          Détail de l'analyse d'un fichier (score, raisons, erreur)
+          spirus-cli quarantine                     Liste les fichiers en quarantaine
+          spirus-cli restore <partie du chemin>     Restaure (et autorise) les fichiers correspondants
           spirus-cli test <dossier>                 Crée un fichier de test inoffensif détectable
           spirus-cli watch [secondes]               Protection en temps réel dans la console
           spirus-cli info                           Affiche l'état du moteur
@@ -82,6 +84,40 @@ switch (args[0].ToLowerInvariant())
             if (res.IsThreat) code = 1;
         }
         return code;
+
+    case "quarantine":
+    case "restore":
+    {
+        // Liste la quarantaine, ou restaure les éléments dont le chemin d'origine contient le texte donné.
+        var vault = new QuarantineManager();
+        if (args[0] == "quarantine" || args.Length < 2)
+        {
+            foreach (var item in vault.Items.OrderBy(i => i.Date))
+                Console.WriteLine($"{item.DateText}  {item.ThreatName,-36} {item.OriginalPath}");
+            Console.WriteLine($"{vault.Count} élément(s). Pour restaurer : spirus-cli restore <partie du chemin>");
+            return 0;
+        }
+        if (System.Diagnostics.Process.GetProcessesByName("SPIRUS").Length > 0)
+        {
+            Console.Error.WriteLine("Quittez d'abord SPIRUS (clic droit sur le bouclier près de l'horloge → Quitter SPIRUS) : il réécrirait la liste des fichiers autorisés.");
+            return 2;
+        }
+        var matches = vault.Items.Where(i => i.OriginalPath.Contains(args[1], StringComparison.OrdinalIgnoreCase)).ToList();
+        if (matches.Count == 0) { Console.Error.WriteLine("Aucun élément ne correspond."); return 2; }
+        int failures = 0;
+        foreach (var item in matches)
+        {
+            if (vault.Restore(item, out var restored, out var error))
+            {
+                if (!string.IsNullOrEmpty(item.Sha256) && !settings.AllowedHashes.Contains(item.Sha256, StringComparer.OrdinalIgnoreCase))
+                    settings.AllowedHashes.Add(item.Sha256);
+                Console.WriteLine($"Restauré et autorisé : {restored}");
+            }
+            else { failures++; Console.Error.WriteLine($"Échec : {item.OriginalPath} — {error}"); }
+        }
+        SettingsStore.Save(settings);
+        return failures == 0 ? 0 : 2;
+    }
 
     case "update":
         // Vérifie la dernière release GitHub ; avec --download, télécharge et contrôle l'installeur.

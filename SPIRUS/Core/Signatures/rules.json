@@ -1,5 +1,5 @@
 {
-  "version": "2026.11.29",
+  "version": "2026.11.29.2",
   "hashes": [
     { "sha256": "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f", "name": "EICAR.Test.Fichier" }
   ],
@@ -143,7 +143,7 @@
       "groups": [
         { "min": 2, "of": ["\\login data", "logins.json", "key4.db", "\\cookies", "\\web data", "\\local state", "wallet.dat"] },
         { "of": ["cryptunprotectdata", "encrypted_key", "select origin_url", "select host_key", "sqlite3_open"] },
-        { "of": ["api.telegram.org", "discord.com/api/webhooks", "discordapp.com/api/webhooks", "/gate.php", "pastebin.com/raw", "ftp://"] }
+        { "of": ["api.telegram.org", "discord.com/api/webhooks", "discordapp.com/api/webhooks", "/gate.php", "pastebin.com/raw"] }
       ]
     },
     {

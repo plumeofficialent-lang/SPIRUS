@@ -25,7 +25,10 @@ public sealed class ScanEngine : IDisposable
     private const int OtherContentLimit = 512 * 1024;
 
     /// <summary>À incrémenter quand la logique de détection change : invalide la mémoire des fichiers sains.</summary>
-    private const int EngineLogicVersion = 2;
+    private const int EngineLogicVersion = 3;
+
+    /// <summary>Moteur d'une détection par empreinte non confirmée (échantillon sans famille identifiée).</summary>
+    private const string WeakHashEngine = "Empreinte";
 
     private readonly Func<AppSettings> _settings;
     private readonly AmsiScanner _amsi = new();
@@ -291,7 +294,11 @@ public sealed class ScanEngine : IDisposable
             if (settings.AllowedHashes.Contains(r.Sha256, StringComparer.OrdinalIgnoreCase)) return r;
 
             var detections = new List<Detection>();
-            if (Hashes.TryLookup(hash, out var known))
+            bool knownHash = Hashes.TryLookup(hash, out var known);
+            // Échantillon sans famille identifiée (« Malware.Connu.* ») : souvent une bibliothèque légitime
+            // déposée à côté d'un logiciel malveillant (OpenSSL, runtime Python…). Simple indice, à part.
+            bool weakHash = knownHash && known.StartsWith("Malware.Connu", StringComparison.OrdinalIgnoreCase);
+            if (knownHash && !weakHash)
                 detections.Add(new(known, "Logiciel malveillant connu", 100, "Signature", "Empreinte SHA-256 présente dans la base de menaces connues", false));
 
             foreach (var m in Rules.Evaluate(hits, kind, ext))
@@ -313,6 +320,10 @@ public sealed class ScanEngine : IDisposable
                     detections.RemoveAll(d => d.Reducible); // DLL de ressources pures (traductions .mui…) : aucun code exécutable
                 else if (pe != null) PeHeuristics(pe, detections);
             }
+            // Une bibliothèque (DLL) ne s'exécute pas seule : une empreinte sans famille ne suffit pas à la condamner.
+            if (weakHash && !(pe != null && pe.IsDll))
+                detections.Add(new(known, "Logiciel malveillant présumé", 60, WeakHashEngine,
+                    "Empreinte présente dans la base de menaces, sans famille de logiciel malveillant identifiée", true));
             NameHeuristics(name, ext, kind, detections);
             if (kind == FileKind.Lnk && s.Length > 64 * 1024)
                 detections.Add(new("Heur.RaccourciVolumineux", "Raccourci piégé", 30, "Heuristique", "Raccourci anormalement volumineux (contenu caché)", true));
@@ -378,7 +389,7 @@ public sealed class ScanEngine : IDisposable
             };
             // Des indices structurels seuls ne prouvent rien : sans signature ni règle de comportement,
             // le fichier peut être signalé comme suspect mais jamais déclaré menace (ni neutralisé seul).
-            if (scored.All(d => d.Engine == "Heuristique")) total = Math.Min(total, malicious - 1);
+            if (scored.All(d => d.Engine is "Heuristique" or WeakHashEngine)) total = Math.Min(total, malicious - 1);
             r.Confirmed = !scored[0].Reducible;
             r.Score = total;
             r.Verdict = total >= malicious ? Verdict.Malicious : total >= suspicious ? Verdict.Suspicious : Verdict.Clean;
